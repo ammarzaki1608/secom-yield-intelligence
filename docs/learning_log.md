@@ -85,3 +85,37 @@
   about +0.44. Test a guess before writing it down.
 - Bug I hit: hardcoded `count >= 3` in `flag_runs`, ignoring `run_length`. The tests
   passed because they all used 3. Test at least two values of a parameter.
+
+## Phase 4: Process capability
+- Cp compares the width of the spec limits with the process spread, as if the
+  process were perfectly centred. Cpk uses the distance to the nearer limit, so it
+  also shows whether the process is off-centre or leaning toward one limit. Cp/Cpk
+  use the short-term sigma (moving range) and Pp/Ppk use the overall sigma. Toy data
+  10, 12, 11, 15, 14 with limits 6 and 18 gave Cp 1.13, Cpk 1.05, Pp 0.96, Ppk 0.90.
+- Good Cp but poor Cpk means the spread would fit inside the limits, but the process
+  sits too close to one of them. The cheap fix is to re-centre the process, not to
+  reduce the variation. Sensor_78 on the later rows: Cp 1.68 but Cpk 0.82, with all
+  7 out-of-limit points above the upper limit.
+- The circular trap: if the limits are built from the same values they judge
+  (mean ± 4 sigma), the limits are 8 sigma wide and Pp = 8 sigma / 6 sigma = 1.33 for
+  every sensor, whatever its data looks like. The answer is fixed by the choice of k.
+- I avoided the trap by separating the reference and evaluation data: limits fitted
+  on rows 0–699, Ppk calculated on rows 700–1095. Ppk then measures how much the
+  process changed compared with the reference, not whether the product is in spec.
+- Sensor_78 drifted upward: Ppk 0.56 with Cpk 0.82, because the slow drift makes the
+  overall sigma bigger than the short-term sigma. Sensor_83 did not change: Ppk 1.31,
+  equal to its Cpk, which is within normal noise of 1.33.
+- Scanning all 416 sensors found 67 with a later Ppk below 1, for three different
+  reasons: a real shift (sensor_129, 143 points below the lower limit), a single spike
+  (sensor_185, 2 points out, Cpk still 1.09) and a near-constant reference that makes
+  the limits extremely narrow (sensors 542–545). One number cannot tell them apart;
+  the above/below counts and the Cpk vs Ppk gap can.
+- Ppk = 16,025 for sensor_340 is not a great process. A few extreme points in the
+  reference made its sigma, and so the limits, thousands of times too wide. A
+  Ppk far above anything realistic is a warning about the reference.
+- Mistake I made: when calculating Cpk by hand I divided by 3 × 3 instead of
+  3 × sigma. Also wrote a test that compared `cpk` with itself, so it could never
+  fail. A test must compare against something independent.
+- `test_proxy_limits_use_k` uses k = 3 on purpose. When I hardcoded 4 inside
+  `proxy_spec_limits`, it was the only test that failed, because the other tests all
+  used k = 4. Same lesson as the `count >= 3` bug in Phase 3.
