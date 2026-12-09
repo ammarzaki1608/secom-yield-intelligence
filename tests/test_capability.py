@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from secom.capability import capability
+from secom.capability import capability, proxy_spec_limits
 
 
 def test_known_answer():
@@ -34,3 +34,28 @@ def test_raises_if_limits_are_the_wrong_way_round():
 
     with pytest.raises(ValueError):
         capability(values, lsl=18, usl=6)
+
+
+def test_proxy_limits_known_answer():
+    reference = np.array([10, 12, 11, 15, 14])
+    limits = proxy_spec_limits(reference)          # default k=4
+
+    assert limits["lsl"] == pytest.approx(4.10, abs=0.01)
+    assert limits["usl"] == pytest.approx(20.70, abs=0.01)
+
+
+def test_proxy_limits_use_k():
+    reference = np.array([10, 12, 11, 15, 14])
+    limits = proxy_spec_limits(reference, k=3)
+
+    assert limits["lsl"] == pytest.approx(6.18, abs=0.01)
+    assert limits["usl"] == pytest.approx(18.62, abs=0.01)
+
+
+def test_pp_on_own_reference_is_k_over_3():
+    """Circular check: limits from the reference give Pp = k / 3 on that same reference."""
+    reference = np.array([10, 12, 11, 15, 14])
+    limits = proxy_spec_limits(reference, k=4)
+    result = capability(reference, limits["lsl"], limits["usl"])
+
+    assert result["pp"] == pytest.approx(4/3)

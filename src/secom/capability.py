@@ -20,3 +20,10 @@ def capability(values, lsl, usl):
     cp, cpk = index(short_sigma)
     pp, ppk = index(overall_sigma)
     return {"cp": cp, "cpk": cpk, "pp": pp, "ppk": ppk}
+
+
+def proxy_spec_limits(reference, k=4):
+    """Proxy spec limits from a reference period: mean ± k × overall sigma."""
+    mean = reference.mean()
+    sigma = np.std(reference, ddof=1)
+    return {"lsl": mean - k * sigma, "usl": mean + k * sigma}
